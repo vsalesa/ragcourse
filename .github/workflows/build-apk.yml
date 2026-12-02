@@ -1,0 +1,79 @@
+name: Compilar y Publicar APK (Academia RAG)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Aceptar licencias de Android SDK
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null || true
+          fi
+
+      - name: Preparar debug.keystore
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          else
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Compilar APK de Academia RAG
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Preparar archivo AcademiaRAG.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk AcademiaRAG.apk
+
+      - name: Subir APK como Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AcademiaRAG-APK
+          path: AcademiaRAG.apk
+          retention-days: 30
+
+      - name: Publicar APK en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="latest"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" AcademiaRAG.apk --clobber
+          else
+            gh release create "$TAG" AcademiaRAG.apk \
+              --title "Academia RAG — APK Android" \
+              --notes "Última versión compilada automáticamente desde GitHub Actions. Descarga **AcademiaRAG.apk** en tu móvil Android para instalarla."
+          fi
