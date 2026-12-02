@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,13 +29,10 @@ class MainActivity : ComponentActivity() {
                 factory = RagCourseViewModel.Factory(progressStore)
             )
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-            val systemDark = isSystemInDarkTheme()
-            val effectiveDark = uiState.darkThemeOverride ?: systemDark
 
-            RagAcademyTheme(darkTheme = effectiveDark) {
+            RagAcademyTheme(themeMode = uiState.themeMode) {
                 RagAcademyScreen(
                     uiState = uiState,
-                    isDarkTheme = effectiveDark,
                     viewModel = viewModel,
                 )
             }

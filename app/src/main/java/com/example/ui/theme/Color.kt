@@ -3,7 +3,13 @@ package com.example.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-// Core brand & surface palette
+// Core Cyber / Editorial / High Contrast Palette Tokens
+val CyberVoid = Color(0xFF060A14)
+val CyberBg = Color(0xFF0B1120)
+val CyberSurface = Color(0xFF111A2E)
+val CyberSurfaceSubtle = Color(0xFF16223B)
+val CyberBorder = Color(0xFF243452)
+
 val Navy950 = Color(0xFF090F1E)
 val Navy900 = Color(0xFF0F172A)
 val Slate850 = Color(0xFF162033)
@@ -17,8 +23,9 @@ val Slate200 = Color(0xFFE2E8F0)
 val Slate100 = Color(0xFFF1F5F9)
 val Slate50 = Color(0xFFF8FAFC)
 val PureWhite = Color(0xFFFFFFFF)
+val PureBlack = Color(0xFF000000)
 
-// Vibrant semantic accents
+// Semantic Accents
 val Indigo600 = Color(0xFF4F46E5)
 val Indigo500 = Color(0xFF6366F1)
 val Indigo400 = Color(0xFF818CF8)
@@ -35,6 +42,7 @@ val Emerald50 = Color(0xFFECFDF5)
 
 val Cyan600 = Color(0xFF0891B2)
 val Cyan500 = Color(0xFF06B6D4)
+val Cyan400 = Color(0xFF22D3EE)
 val Sky400 = Color(0xFF38BDF8)
 val Sky300 = Color(0xFF7DD3FC)
 val Sky50 = Color(0xFFF0F9FF)
@@ -48,12 +56,23 @@ val Amber50 = Color(0xFFFFFBEB)
 
 val Rose600 = Color(0xFFE11D48)
 val Rose500 = Color(0xFFF43F5E)
+val Rose400 = Color(0xFFFB7185)
 val Rose300 = Color(0xFFFDA4AF)
 val Rose800 = Color(0xFF9F1239)
 val Rose50 = Color(0xFFFFF1F2)
 
 val Violet600 = Color(0xFF7C3AED)
+val Violet400 = Color(0xFFA78BFA)
 val Purple300 = Color(0xFFD8B4FE)
+
+// High Contrast Neon Tokens
+val HcCyan = Color(0xFF00E5FF)
+val HcYellow = Color(0xFFFFEA00)
+val HcGreen = Color(0xFF00FF87)
+val HcRed = Color(0xFFFF3D71)
+val HcMagenta = Color(0xFFE040FB)
+val HcSurface = Color(0xFF0A0A0A)
+val HcSurfaceSubtle = Color(0xFF141414)
 
 @Immutable
 data class RagExtendedColors(
@@ -82,7 +101,7 @@ data class RagExtendedColors(
     val roseText: Color,
     val cyanAccent: Color,
     val violetAccent: Color,
-    // Always-dark sandbox laboratory tokens for high contrast code/simulation readability
+    // Interactive Lab & Canvas Sandbox Colors
     val labContainer: Color,
     val labInnerSurface: Color,
     val labCardBg: Color,
@@ -104,9 +123,64 @@ data class RagExtendedColors(
     val progressEnd: Color,
     val bannerStart: Color,
     val bannerEnd: Color,
+    val codeBg: Color,
+    val codeText: Color,
+    val isHighContrast: Boolean = false,
 )
 
-val LightRagExtendedColors = RagExtendedColors(
+val CyberDarkRagExtendedColors = RagExtendedColors(
+    headerBg = CyberVoid,
+    headerContent = PureWhite,
+    headerMuted = Slate400,
+    cardSurface = CyberSurface,
+    cardSubtleSurface = CyberSurfaceSubtle,
+    cardBorder = CyberBorder,
+    textPrimary = Slate50,
+    textSecondary = Slate300,
+    textMuted = Slate400,
+    primaryAccent = Indigo400,
+    primarySoftBg = Color(0xFF1D244D),
+    primarySoftBorder = Color(0xFF4338CA),
+    analogyStart = Color(0xFF141D3B),
+    analogyEnd = Color(0xFF0D2438),
+    emeraldAccent = Emerald400,
+    emeraldSoftBg = Color(0xFF0B2E24),
+    emeraldText = Emerald300,
+    amberAccent = Amber400,
+    amberSoftBg = Color(0xFF33240B),
+    amberText = Amber300,
+    roseAccent = Rose400,
+    roseSoftBg = Color(0xFF3B1322),
+    roseText = Rose300,
+    cyanAccent = Cyan400,
+    violetAccent = Violet400,
+    labContainer = CyberVoid,
+    labInnerSurface = Color(0xFF0F192D),
+    labCardBg = Color(0xFF091020),
+    labBorder = CyberBorder,
+    labTextPrimary = Slate50,
+    labTextSecondary = Slate300,
+    labTextMuted = Slate400,
+    labSky = Cyan400,
+    labSkySoft = Sky300,
+    labEmerald = Emerald400,
+    labEmeraldSoft = Emerald300,
+    labAmber = Amber400,
+    labAmberSoft = Amber300,
+    labRose = Rose400,
+    labRoseSoft = Rose300,
+    labPurple = Violet400,
+    labPurpleSoft = Purple300,
+    progressStart = Cyan400,
+    progressEnd = Emerald400,
+    bannerStart = Color(0xFF0C152B),
+    bannerEnd = Indigo950,
+    codeBg = Color(0xFF050912),
+    codeText = Color(0xFF93C5FD),
+    isHighContrast = false,
+)
+
+val LightEditorialRagExtendedColors = RagExtendedColors(
     headerBg = Navy900,
     headerContent = PureWhite,
     headerMuted = Slate400,
@@ -147,59 +221,65 @@ val LightRagExtendedColors = RagExtendedColors(
     labAmberSoft = Amber300,
     labRose = Rose500,
     labRoseSoft = Rose300,
-    labPurple = Purple300,
+    labPurple = Violet400,
     labPurpleSoft = Purple300,
     progressStart = Indigo400,
     progressEnd = Emerald400,
     bannerStart = Navy900,
     bannerEnd = Indigo950,
+    codeBg = Navy950,
+    codeText = Color(0xFFBAE6FD),
+    isHighContrast = false,
 )
 
-val DarkRagExtendedColors = RagExtendedColors(
-    headerBg = Navy950,
+val HighContrastRagExtendedColors = RagExtendedColors(
+    headerBg = PureBlack,
     headerContent = PureWhite,
-    headerMuted = Slate400,
-    cardSurface = Slate850,
-    cardSubtleSurface = Slate800,
-    cardBorder = Slate700,
-    textPrimary = Slate50,
-    textSecondary = Slate300,
-    textMuted = Slate400,
-    primaryAccent = Indigo400,
-    primarySoftBg = Color(0xFF1E2249),
-    primarySoftBorder = Color(0xFF3730A3),
-    analogyStart = Color(0xFF1A1F3D),
-    analogyEnd = Color(0xFF102436),
-    emeraldAccent = Emerald400,
-    emeraldSoftBg = Color(0xFF0A2E23),
-    emeraldText = Emerald300,
-    amberAccent = Amber400,
-    amberSoftBg = Color(0xFF33230A),
-    amberText = Amber300,
-    roseAccent = Rose500,
-    roseSoftBg = Color(0xFF3A1220),
-    roseText = Rose300,
-    cyanAccent = Sky400,
-    violetAccent = Purple300,
-    labContainer = Navy950,
-    labInnerSurface = Color(0xFF131D31),
-    labCardBg = Color(0xFF0B1222),
-    labBorder = Slate700,
-    labTextPrimary = Slate50,
-    labTextSecondary = Slate300,
-    labTextMuted = Slate400,
-    labSky = Sky400,
-    labSkySoft = Sky300,
-    labEmerald = Emerald400,
-    labEmeraldSoft = Emerald300,
-    labAmber = Amber400,
-    labAmberSoft = Amber300,
-    labRose = Rose500,
-    labRoseSoft = Rose300,
-    labPurple = Purple300,
-    labPurpleSoft = Purple300,
-    progressStart = Indigo400,
-    progressEnd = Emerald400,
-    bannerStart = Color(0xFF0C1224),
-    bannerEnd = Indigo950,
+    headerMuted = HcYellow,
+    cardSurface = HcSurface,
+    cardSubtleSurface = HcSurfaceSubtle,
+    cardBorder = PureWhite,
+    textPrimary = PureWhite,
+    textSecondary = PureWhite,
+    textMuted = HcYellow,
+    primaryAccent = HcCyan,
+    primarySoftBg = Color(0xFF00242B),
+    primarySoftBorder = HcCyan,
+    analogyStart = Color(0xFF001C24),
+    analogyEnd = Color(0xFF001018),
+    emeraldAccent = HcGreen,
+    emeraldSoftBg = Color(0xFF002916),
+    emeraldText = HcGreen,
+    amberAccent = HcYellow,
+    amberSoftBg = Color(0xFF2B2600),
+    amberText = HcYellow,
+    roseAccent = HcRed,
+    roseSoftBg = Color(0xFF330010),
+    roseText = HcRed,
+    cyanAccent = HcCyan,
+    violetAccent = HcMagenta,
+    labContainer = PureBlack,
+    labInnerSurface = HcSurface,
+    labCardBg = PureBlack,
+    labBorder = PureWhite,
+    labTextPrimary = PureWhite,
+    labTextSecondary = PureWhite,
+    labTextMuted = HcYellow,
+    labSky = HcCyan,
+    labSkySoft = HcCyan,
+    labEmerald = HcGreen,
+    labEmeraldSoft = HcGreen,
+    labAmber = HcYellow,
+    labAmberSoft = HcYellow,
+    labRose = HcRed,
+    labRoseSoft = HcRed,
+    labPurple = HcMagenta,
+    labPurpleSoft = HcMagenta,
+    progressStart = HcCyan,
+    progressEnd = HcGreen,
+    bannerStart = PureBlack,
+    bannerEnd = Color(0xFF001A24),
+    codeBg = PureBlack,
+    codeText = HcGreen,
+    isHighContrast = true,
 )

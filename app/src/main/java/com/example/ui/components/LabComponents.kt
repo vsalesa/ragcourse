@@ -1,14 +1,17 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,11 +27,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Architecture
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +54,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.model.BadgeTone
+import com.example.model.DepthLevel
 import com.example.ui.theme.MonoCodeStyle
 import com.example.ui.theme.RagAcademyTheme
 
@@ -69,6 +77,8 @@ fun ModuleBadgeChip(
         BadgeTone.PRIMARY -> ext.primarySoftBg to ext.primaryAccent
         BadgeTone.EMERALD -> ext.emeraldSoftBg to ext.emeraldAccent
         BadgeTone.AMBER -> ext.amberSoftBg to ext.amberText
+        BadgeTone.CYAN -> ext.labSky.copy(alpha = 0.16f) to ext.cyanAccent
+        BadgeTone.VIOLET -> ext.violetAccent.copy(alpha = 0.16f) to ext.violetAccent
     }
 
     Box(
@@ -169,7 +179,7 @@ fun ConceptInfoCard(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(16.dp),
+                .padding(15.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
@@ -180,7 +190,7 @@ fun ConceptInfoCard(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(RoundedCornerShape(9.dp))
-                        .background(effectiveAccent.copy(alpha = 0.14f)),
+                        .background(effectiveAccent.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -223,6 +233,111 @@ fun ConceptInfoCard(
     )
 }
 
+@Composable
+fun DepthTechnicalBlock(
+    depthLevel: DepthLevel,
+    intermediateNote: String,
+    seniorLatencyNote: String? = null,
+    seniorPythonTitle: String? = null,
+    seniorPythonCode: String? = null,
+) {
+    val ext = RagAcademyTheme.colors
+
+    AnimatedVisibility(
+        visible = depthLevel == DepthLevel.INTERMEDIATE || depthLevel == DepthLevel.SENIOR,
+        enter = fadeIn() + expandVertically(),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(ext.cardSubtleSurface)
+                    .border(1.dp, ext.cyanAccent.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Architecture,
+                    contentDescription = null,
+                    tint = ext.cyanAccent,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .size(18.dp),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "NOTA DE ARQUITECTURA (NIVEL INTERMEDIO+)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ext.cyanAccent,
+                    )
+                    Text(
+                        text = intermediateNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ext.textSecondary,
+                    )
+                }
+            }
+
+            if (depthLevel == DepthLevel.SENIOR) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(ext.codeBg)
+                        .border(1.dp, ext.emeraldAccent.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                        .padding(14.dp)
+                        .testTag("senior_deep_dive_card"),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Terminal,
+                            contentDescription = null,
+                            tint = ext.labEmerald,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = seniorPythonTitle ?: "INGENIERO SENIOR • PRODUCCIÓN Y LATENCIA",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ext.labEmerald,
+                        )
+                    }
+
+                    if (seniorLatencyNote != null) {
+                        Text(
+                            text = seniorLatencyNote,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ext.labAmberSoft,
+                        )
+                    }
+
+                    if (seniorPythonCode != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(ext.labInnerSurface)
+                                .horizontalScroll(rememberScrollState())
+                                .padding(12.dp),
+                        ) {
+                            Text(
+                                text = seniorPythonCode.trimIndent(),
+                                style = MonoCodeStyle,
+                                color = ext.codeText,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> DarkLabSandbox(
@@ -243,8 +358,8 @@ fun <T> DarkLabSandbox(
             .clip(RoundedCornerShape(20.dp))
             .background(ext.labContainer)
             .border(1.dp, ext.labBorder, RoundedCornerShape(20.dp))
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -285,14 +400,18 @@ fun <T> DarkLabSandbox(
                         .border(1.dp, border, RoundedCornerShape(10.dp))
                         .clickable { onSelectOption(optionValue) }
                         .minimumInteractiveComponentSize()
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
                         .testTag("${testTagPrefix}_$idx"),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (active) Color.White else ext.labTextSecondary,
+                        color = if (active) {
+                            if (ext.isHighContrast) Color.Black else Color.White
+                        } else {
+                            ext.labTextSecondary
+                        },
                     )
                 }
             }
@@ -314,7 +433,7 @@ fun <T> DarkLabSandbox(
             AnimatedContent(
                 targetState = selectedOption,
                 transitionSpec = {
-                    fadeIn(tween(200)) togetherWith fadeOut(tween(140))
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
                 },
                 label = "lab_content_transition",
             ) { state ->
@@ -434,6 +553,29 @@ fun LabResultCard(
                     color = ext.labTextMuted,
                 )
             }
+        }
+    }
+}
+
+@Composable
+fun AdaptiveCardGroup(
+    isWide: Boolean,
+    columns: Int,
+    content: @Composable (Modifier) -> Unit,
+) {
+    if (isWide && columns > 1) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            content(Modifier.weight(1f))
+        }
+    } else {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            content(Modifier.fillMaxWidth())
         }
     }
 }

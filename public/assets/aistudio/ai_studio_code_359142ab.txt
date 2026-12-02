@@ -1,0 +1,50 @@
+Actualiza la aplicación existente "Academia RAG" a la versión 2.0 (Pro) manteniendo su estructura navegable tipo Wizard paso a paso, optimizada para móvil/APK, e incorporando animaciones interactivas cuasi-video, laboratorios profundos de RRF y Re-ranking, exámenes avanzados y un panel completo de configuración.
+
+Implementa exactamente estos 8 módulos interactivos con sistema de progreso, barra superior y puntos XP persistentes en almacenamiento local:
+
+1. MÓDULO 1 — Cuasi-Video Interactivo: Pipeline RAG End-to-End
+- Crea una animación interactiva en Canvas/Gráficos a 60 FPS con controles tipo reproductor de vídeo: botón Play/Pause, Reiniciar, barra deslizante de línea de tiempo (scrubber), reloj de duración (00:00 / 00:15) y subtítulos sincronizados por fase.
+- La animación debe mostrar paquetes de datos/partículas viajando en tiempo real: Consulta (Pre-Retrieval) -> división paralela a Búsqueda Vectorial y BM25 -> Fusión RRF (Top-50) -> Re-ranker Cross-Encoder (mostrando cómo se descartan partículas rojas de ruido hacia fuera y pasan solo las 3 verdes) -> LLM generando respuesta verificada.
+
+2. MÓDULO 2 — Embeddings 2D y Chunking Avanzado
+- Animación interactiva de un Radar Vectorial 2D donde el usuario puede elegir entre 3 consultas ("Vacaciones y días libres", "Error servidor SQL 503", "Reembolso factura anual") y ver una onda de radar conectar con los Top-3 chunks más cercanos mostrando su puntuación de similitud coseno en tiempo real.
+- Selector comparativo interactivo de Chunking: 1) Tamaño Fijo (novato), 2) Parent-Child (Small-to-Big), 3) Contextual Retrieval (añadiendo contexto del documento antes de vectorizar).
+
+3. MÓDULO 3 — Búsqueda Híbrida y Laboratorio Matemático de RRF (Reciprocal Rank Fusion)
+- Explica por qué no se pueden sumar scores de Vectores y BM25 directamente y muestra la fórmula en vivo: RRF(d) = w_vec / (k + rank_vec) + w_bm25 / (k + rank_bm25).
+- Incluye 2 sliders interactivos en tiempo real:
+  a) Constante de suavizado k (de 1 a 100, por defecto k = 60), mostrando dinámicamente cómo k=60 premia el consenso (un doc #2 en ambos motores gana al #1 solitario) mientras k=1 deja que un outlier domine.
+  b) Peso relativo Vectorial vs BM25 (0% a 100%).
+- Muestra una tabla animada de 4 documentos que se reordena automáticamente al mover los sliders con barras de puntuación.
+
+4. MÓDULO 4 — Pre-Retrieval (3 Casos de Negocio Reales)
+- Selector de 3 casos reales (Gastos/Taxi, Contrato Legal CloudX, Comparativa Financiera España vs Francia) combinable con 4 pestañas de técnicas: Query Rewriting, Multi-Query Expansion, Sub-Question Decomposition y HyDE (explicando cuándo NO usar HyDE).
+
+5. MÓDULO 5 — Re-ranking (Cross-Encoders) y Atención Cruzada
+- Animación interactiva con selector "Bi-Encoder (dos cajas aisladas sin interacción palabra a palabra)" vs "Cross-Encoder (líneas brillantes de atención cruzada conectando cada token de la pregunta con cada token del documento)".
+- Simulador en vivo de 6 documentos candidatos ante la consulta "¿Puedo pedir reembolso de mi suscripción anual tras 20 días?": botón "Ejecutar Cross-Encoder Rerank" que reordena los resultados bajando falsos positivos léxicos y subiendo los 3 correctos.
+- Incluye un slider de "Umbral mínimo de confianza / Cutoff (0.00 a 0.95)" estilo Corrective RAG: si ningún documento supera el umbral, muestra una alerta de seguridad evitando que el LLM alucine.
+
+6. MÓDULO 6 — Post-Retrieval: Compresión Contextual y "Lost in the Middle"
+- Visualizador interactivo de la curva en U de atención de un LLM (posiciones 1 a 5: 96%, 62%, 41%, 58%, 91%).
+- Botón para alternar entre orden normal (#1,#2,#3,#4,#5) y reordenado Anti-Lost-in-the-Middle (#1,#3,#5,#4,#2) mostrando cómo los documentos más relevantes se colocan en los extremos de máxima atención.
+
+7. MÓDULO 7 — GraphRAG (Animación Multi-Hop), CRAG, Agentic RAG y Multimodal (ColPali)
+- Animación paso a paso de un grafo de conocimiento iluminando 4 saltos (Puerto Busan -> Naviera K-Line -> Chip Sensor-X -> Producto Z-Pro) con botón para relanzar la animación, junto a tarjetas comparativas de Agentic RAG y Multimodal RAG.
+
+8. MÓDULO 8 — Simulador de Examen Oficial (8 Escenarios Prácticos)
+- 8 preguntas de opción múltiple sobre casos reales de producción (RRF y k=60, Bi-Encoder vs Cross-Encoder, Contextual Retrieval + Metadatos, Sub-Question Decomposition, Lost in the Middle, Umbral CRAG y GraphRAG).
+- Etiquetas de tema y dificultad en cada pregunta, explicación inmediata al responder, suma de XP, guardado de la mejor puntuación, botón de reinicio y modo contrarreloj opcional (3 minutos).
+
+PANEL DE CONFIGURACIÓN AVANZADA (Modal / Drawer accesible desde la barra superior):
+- Selector de Tema: Oscuro Cyber (por defecto), Claro Editorial y Alto Contraste.
+- Nivel de Profundidad Pedagógica:
+  * Novato (solo conceptos y analogías limpias)
+  * Intermedio (arquitectura + notas técnicas)
+  * Ingeniero Senior (desbloquea bloques extra en los módulos con presupuestos de latencia, fórmulas exactas y snippets de código Python real para RRF, Cosine Similarity y Cross-Encoder Reranking).
+- Velocidad de animaciones y cuasi-videos: 0.5x, 1.0x, 1.5x, 2.0x.
+- Interruptor de efectos de sonido de interfaz (On/Off).
+- Interruptor para activar/desactivar el temporizador de 3 minutos en el examen.
+- Botones para Exportar Progreso (JSON) y Reiniciar todo el progreso.
+
+Asegúrate de que toda la interfaz esté en español, sea totalmente responsiva para pantallas móviles y no tenga errores de compilación.

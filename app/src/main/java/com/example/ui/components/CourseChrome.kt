@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -30,11 +31,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.model.DepthLevel
 import com.example.model.RagModuleMeta
 import com.example.ui.theme.Cyan500
 import com.example.ui.theme.Indigo500
@@ -70,10 +72,11 @@ import com.example.ui.theme.Slate700
 fun CourseTopHeader(
     currentStep: Int,
     totalSteps: Int,
-    isDarkTheme: Boolean,
+    xpPoints: Int,
+    depthLevel: DepthLevel,
     showRouteButton: Boolean,
     onOpenRoute: () -> Unit,
-    onToggleTheme: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val ext = RagAcademyTheme.colors
@@ -83,23 +86,28 @@ fun CourseTopHeader(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "course_progress",
     )
+    val animatedXp by animateIntAsState(
+        targetValue = xpPoints,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "xp_counter",
+    )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(ext.headerBg)
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(11.dp))
                     .background(Brush.linearGradient(listOf(Indigo500, Cyan500))),
                 contentAlignment = Alignment.Center,
             ) {
@@ -107,20 +115,38 @@ fun CourseTopHeader(
                     imageVector = Icons.Rounded.School,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(21.dp),
                 )
             }
 
             Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.header_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ext.headerContent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(ext.labSky.copy(alpha = 0.2f))
+                            .border(1.dp, ext.labSky.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 1.dp),
+                    ) {
+                        Text(
+                            text = "PRO",
+                            style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold),
+                            color = ext.labSky,
+                        )
+                    }
+                }
                 Text(
-                    text = stringResource(R.string.header_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = ext.headerContent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(R.string.header_subtitle),
+                    text = "Nivel: ${depthLevel.label}",
                     style = MaterialTheme.typography.bodySmall,
                     color = ext.headerMuted,
                     maxLines = 1,
@@ -128,16 +154,27 @@ fun CourseTopHeader(
                 )
             }
 
-            IconButton(
-                onClick = onToggleTheme,
+            // Live XP pill
+            Row(
                 modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("toggle_theme_button"),
+                    .clip(CircleShape)
+                    .background(ext.labAmber.copy(alpha = 0.16f))
+                    .border(1.dp, ext.labAmber.copy(alpha = 0.55f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                    .testTag("xp_badge"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Icon(
-                    imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                    contentDescription = stringResource(R.string.cd_toggle_theme),
-                    tint = ext.headerContent,
+                    imageVector = Icons.Rounded.Bolt,
+                    contentDescription = null,
+                    tint = ext.labAmber,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = "$animatedXp XP",
+                    style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold),
+                    color = ext.labAmberSoft,
                 )
             }
 
@@ -155,9 +192,22 @@ fun CourseTopHeader(
                     )
                 }
             }
+
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("open_settings_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = stringResource(R.string.cd_open_settings),
+                    tint = ext.headerContent,
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -214,7 +264,7 @@ fun CompactStepStrip(
         modifier = modifier
             .fillMaxWidth()
             .background(ext.cardSurface)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -223,16 +273,13 @@ fun CompactStepStrip(
             val isCompleted = module.index in visitedSteps && !isActive
 
             val bg by animateColorAsState(
-                targetValue = when {
-                    isActive -> ext.primarySoftBg
-                    else -> ext.cardSubtleSurface
-                },
+                targetValue = if (isActive) ext.primarySoftBg else ext.cardSubtleSurface,
                 label = "pill_bg",
             )
             val borderColor by animateColorAsState(
                 targetValue = when {
                     isActive -> ext.primaryAccent
-                    isCompleted -> ext.emeraldAccent.copy(alpha = 0.45f)
+                    isCompleted -> ext.emeraldAccent.copy(alpha = 0.55f)
                     else -> ext.cardBorder
                 },
                 label = "pill_border",
@@ -272,6 +319,7 @@ fun LearningRouteList(
     modules: List<RagModuleMeta>,
     currentStep: Int,
     visitedSteps: Set<Int>,
+    xpPoints: Int,
     onSelectStep: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -281,12 +329,24 @@ fun LearningRouteList(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
-            text = stringResource(R.string.route_title).uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = ext.textMuted,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.route_title).uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = ext.textMuted,
+            )
+            Text(
+                text = "${visitedSteps.size}/${modules.size} • $xpPoints XP",
+                style = MonoCodeStyle.copy(fontWeight = FontWeight.Bold),
+                color = ext.emeraldAccent,
+            )
+        }
         HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(bottom = 6.dp))
 
         modules.forEach { module ->
@@ -350,7 +410,11 @@ private fun StepCircleIndicator(
         isCompleted -> ext.emeraldAccent
         else -> ext.cardBorder
     }
-    val contentColor = if (isActive || isCompleted) Color.White else ext.textSecondary
+    val contentColor = if (isActive || isCompleted) {
+        if (ext.isHighContrast) Color.Black else Color.White
+    } else {
+        ext.textSecondary
+    }
 
     Box(
         modifier = Modifier
@@ -387,6 +451,7 @@ fun WizardBottomBar(
     val ext = RagAcademyTheme.colors
     val isFirst = currentStep == 0
     val isLast = currentStep == totalSteps - 1
+    val primaryTextColor = if (ext.isHighContrast) Color.Black else Color.White
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -399,7 +464,7 @@ fun WizardBottomBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -409,9 +474,9 @@ fun WizardBottomBar(
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(
                         1.dp,
-                        if (isFirst) ext.cardBorder.copy(alpha = 0.5f) else ext.cardBorder,
+                        if (isFirst) ext.cardBorder.copy(alpha = 0.4f) else ext.cardBorder,
                     ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("prev_step_button"),
@@ -439,9 +504,9 @@ fun WizardBottomBar(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isLast) ext.emeraldAccent else ext.primaryAccent,
-                        contentColor = Color.White,
+                        contentColor = primaryTextColor,
                     ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("next_step_button"),

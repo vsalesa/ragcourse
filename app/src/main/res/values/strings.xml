@@ -1,16 +1,18 @@
 <resources>
     <string name="app_name">Academia RAG</string>
-    <string name="header_title">Academia RAG: De Cero a Producción</string>
-    <string name="header_subtitle">Curso interactivo paso a paso + técnicas de optimización</string>
-    <string name="route_title">Ruta de Aprendizaje</string>
+    <string name="header_title">Academia RAG 2.0</string>
+    <string name="header_subtitle">Pro • De Cero a Producción</string>
+    <string name="route_title">Ruta de Aprendizaje (8 Módulos)</string>
     <string name="step_progress_format">Paso %1$d de %2$d</string>
     <string name="btn_prev_step">Anterior</string>
     <string name="btn_next_step">Siguiente</string>
     <string name="btn_restart_course">Volver al inicio</string>
     <string name="cd_open_curriculum">Abrir ruta de aprendizaje</string>
-    <string name="cd_close_curriculum">Cerrar ruta de aprendizaje</string>
-    <string name="cd_toggle_theme">Cambiar tema claro u oscuro</string>
-    <string name="cd_hero_banner">Ilustración del flujo de arquitectura RAG</string>
+    <string name="cd_open_settings">Abrir configuración avanzada</string>
     <string name="cd_module_completed">Módulo completado</string>
-    <string name="btn_reset_quiz">Reiniciar Test</string>
+    <string name="btn_reset_exam">Reiniciar Examen</string>
+    <string name="settings_title">Configuración Avanzada</string>
+    <string name="export_json_title">Progreso Exportado (JSON)</string>
+    <string name="reset_confirm_title">¿Reiniciar todo el progreso?</string>
+    <string name="reset_confirm_body">Se borrarán tus puntos XP, módulos completados, respuestas y mejor puntuación del examen.</string>
 </resources>

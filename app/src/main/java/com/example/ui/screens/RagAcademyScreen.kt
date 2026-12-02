@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.example.data.RagCourseRepository
 import com.example.model.RagCourseUiState
+import com.example.ui.components.AdvancedSettingsSheet
 import com.example.ui.components.CompactStepStrip
 import com.example.ui.components.CourseTopHeader
 import com.example.ui.components.LearningRouteList
@@ -54,23 +55,22 @@ import com.example.viewmodel.RagCourseViewModel
 @Composable
 fun RagAcademyScreen(
     uiState: RagCourseUiState,
-    isDarkTheme: Boolean,
     viewModel: RagCourseViewModel,
     modifier: Modifier = Modifier,
 ) {
     val ext = RagAcademyTheme.colors
     val modules = RagCourseRepository.modules
     var showRouteSheet by rememberSaveable { mutableStateOf(false) }
+    var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
-    // Scroll to top smoothly whenever the user changes step
     LaunchedEffect(uiState.currentStep) {
         scrollState.animateScrollTo(0)
     }
 
-    // Handle system back cleanly: close sheet first, or step back through wizard
-    BackHandler(enabled = showRouteSheet || uiState.currentStep > 0) {
+    BackHandler(enabled = showSettingsSheet || showRouteSheet || uiState.currentStep > 0) {
         when {
+            showSettingsSheet -> showSettingsSheet = false
             showRouteSheet -> showRouteSheet = false
             uiState.currentStep > 0 -> viewModel.prevStep()
         }
@@ -88,10 +88,11 @@ fun RagAcademyScreen(
             CourseTopHeader(
                 currentStep = uiState.currentStep,
                 totalSteps = modules.size,
-                isDarkTheme = isDarkTheme,
+                xpPoints = uiState.xpPoints,
+                depthLevel = uiState.depthLevel,
                 showRouteButton = !isExpanded,
                 onOpenRoute = { showRouteSheet = true },
-                onToggleTheme = { viewModel.toggleDarkTheme(isDarkTheme) },
+                onOpenSettings = { showSettingsSheet = true },
             )
 
             if (!isExpanded) {
@@ -113,7 +114,7 @@ fun RagAcademyScreen(
                 if (isExpanded) {
                     Column(
                         modifier = Modifier
-                            .width(290.dp)
+                            .width(296.dp)
                             .fillMaxHeight()
                             .padding(vertical = 20.dp)
                             .clip(RoundedCornerShape(20.dp))
@@ -126,6 +127,7 @@ fun RagAcademyScreen(
                             modules = modules,
                             currentStep = uiState.currentStep,
                             visitedSteps = uiState.visitedSteps,
+                            xpPoints = uiState.xpPoints,
                             onSelectStep = viewModel::goToStep,
                         )
                     }
@@ -140,11 +142,11 @@ fun RagAcademyScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 820.dp)
+                            .widthIn(max = 840.dp)
                             .verticalScroll(scrollState)
                             .padding(
-                                horizontal = if (isExpanded) 0.dp else 16.dp,
-                                vertical = 18.dp,
+                                horizontal = if (isExpanded) 0.dp else 14.dp,
+                                vertical = 16.dp,
                             ),
                     ) {
                         Column(
@@ -154,59 +156,87 @@ fun RagAcademyScreen(
                                 .background(ext.cardSurface)
                                 .border(1.dp, ext.cardBorder, RoundedCornerShape(22.dp))
                                 .padding(
-                                    horizontal = if (isMediumOrWider) 26.dp else 18.dp,
-                                    vertical = 22.dp,
+                                    horizontal = if (isMediumOrWider) 24.dp else 16.dp,
+                                    vertical = 20.dp,
                                 ),
                         ) {
                             AnimatedContent(
                                 targetState = uiState.currentStep,
                                 transitionSpec = {
                                     val direction = if (targetState >= initialState) 1 else -1
-                                    (slideInHorizontally(tween(260)) { it / 8 * direction } + fadeIn(tween(240))) togetherWith
-                                        (slideOutHorizontally(tween(200)) { -it / 8 * direction } + fadeOut(tween(160)))
+                                    (slideInHorizontally(tween(240)) { it / 8 * direction } + fadeIn(tween(220))) togetherWith
+                                        (slideOutHorizontally(tween(180)) { -it / 8 * direction } + fadeOut(tween(150)))
                                 },
                                 label = "wizard_step_transition",
                             ) { step ->
                                 when (step) {
-                                    0 -> Module1IntroPanel(
-                                        demoMode = uiState.ragDemoMode,
-                                        onSelectDemoMode = viewModel::setRagDemoMode,
+                                    0 -> Module1PipelineVideoPanel(
+                                        depthLevel = uiState.depthLevel,
+                                        animationSpeed = uiState.animationSpeed,
                                         isWide = isMediumOrWider,
+                                        onMilestoneCompleted = { viewModel.awardLabXp("lab_video_cycle", 20) },
                                     )
 
-                                    1 -> Module2ChunkingPanel(
-                                        chunkMode = uiState.chunkDemoMode,
-                                        onSelectChunkMode = viewModel::setChunkDemoMode,
-                                        isWide = isMediumOrWider,
+                                    1 -> Module2EmbeddingsChunkingPanel(
+                                        selectedQueryIndex = uiState.selectedRadarQueryIndex,
+                                        chunkStrategy = uiState.chunkStrategy,
+                                        depthLevel = uiState.depthLevel,
+                                        animationSpeed = uiState.animationSpeed,
+                                        onSelectRadarQuery = viewModel::selectRadarQuery,
+                                        onSelectChunkStrategy = viewModel::selectChunkStrategy,
                                     )
 
-                                    2 -> Module3HybridSearchPanel(
-                                        searchMode = uiState.searchDemoMode,
-                                        onSelectSearchMode = viewModel::setSearchDemoMode,
-                                        isWide = isMediumOrWider,
+                                    2 -> Module3HybridRrfLabPanel(
+                                        rrfK = uiState.rrfK,
+                                        vectorWeightPercent = uiState.vectorWeightPercent,
+                                        depthLevel = uiState.depthLevel,
+                                        onChangeRrfK = viewModel::updateRrfK,
+                                        onChangeVectorWeight = viewModel::updateVectorWeight,
                                     )
 
                                     3 -> Module4PreRetrievalPanel(
-                                        queryMode = uiState.queryDemoMode,
-                                        onSelectQueryMode = viewModel::setQueryDemoMode,
-                                        isWide = isMediumOrWider,
+                                        selectedCaseIndex = uiState.selectedBusinessCaseIndex,
+                                        selectedTab = uiState.selectedPreRetrievalTab,
+                                        depthLevel = uiState.depthLevel,
+                                        onSelectCase = viewModel::selectBusinessCase,
+                                        onSelectTab = viewModel::selectPreRetrievalTab,
                                     )
 
-                                    4 -> Module5RerankingPanel(
+                                    4 -> Module5RerankingCrossAttentionPanel(
+                                        encoderMode = uiState.encoderVisualMode,
                                         isReranked = uiState.isReranked,
+                                        cragCutoff = uiState.cragCutoff,
+                                        depthLevel = uiState.depthLevel,
+                                        animationSpeed = uiState.animationSpeed,
+                                        onSelectEncoderMode = viewModel::selectEncoderVisualMode,
                                         onToggleRerank = viewModel::toggleRerank,
+                                        onUpdateCragCutoff = viewModel::updateCragCutoff,
                                     )
 
-                                    5 -> Module6AdvancedRagPanel(
+                                    5 -> Module6PostRetrievalPanel(
+                                        antiLostInMiddle = uiState.antiLostInMiddle,
+                                        depthLevel = uiState.depthLevel,
+                                        onToggleReorder = viewModel::toggleAntiLostInMiddle,
+                                    )
+
+                                    6 -> Module7GraphAndAdvancedPanel(
+                                        graphReplayToken = uiState.graphReplayToken,
+                                        depthLevel = uiState.depthLevel,
+                                        animationSpeed = uiState.animationSpeed,
                                         isWide = isMediumOrWider,
+                                        onReplayGraph = viewModel::replayGraphAnimation,
                                     )
 
-                                    else -> Module7QuizPanel(
-                                        quizAnswers = uiState.quizAnswers,
-                                        checkedChecklistIds = uiState.checkedChecklistIds,
-                                        onAnswerQuiz = viewModel::answerQuiz,
-                                        onResetQuiz = viewModel::resetQuiz,
-                                        onToggleChecklist = viewModel::toggleChecklistItem,
+                                    else -> Module8OfficialExamPanel(
+                                        examAnswers = uiState.examAnswers,
+                                        bestExamScore = uiState.bestExamScore,
+                                        xpPoints = uiState.xpPoints,
+                                        timerEnabled = uiState.examTimerEnabled,
+                                        secondsLeft = uiState.examSecondsLeft,
+                                        timeExpired = uiState.examTimeExpired,
+                                        onToggleTimer = viewModel::setExamTimerEnabled,
+                                        onAnswerQuestion = viewModel::answerExamQuestion,
+                                        onResetExam = viewModel::resetExam,
                                     )
                                 }
                             }
@@ -242,6 +272,7 @@ fun RagAcademyScreen(
                         modules = modules,
                         currentStep = uiState.currentStep,
                         visitedSteps = uiState.visitedSteps,
+                        xpPoints = uiState.xpPoints,
                         onSelectStep = { idx ->
                             viewModel.goToStep(idx)
                             showRouteSheet = false
@@ -249,6 +280,20 @@ fun RagAcademyScreen(
                     )
                 }
             }
+        }
+
+        if (showSettingsSheet) {
+            AdvancedSettingsSheet(
+                uiState = uiState,
+                onDismiss = { showSettingsSheet = false },
+                onSelectTheme = viewModel::setThemeMode,
+                onSelectDepth = viewModel::setDepthLevel,
+                onSelectSpeed = viewModel::setAnimationSpeed,
+                onToggleSound = viewModel::setSoundEffectsEnabled,
+                onToggleExamTimer = viewModel::setExamTimerEnabled,
+                onExportJson = viewModel::exportProgressJson,
+                onResetAllProgress = viewModel::resetAllProgress,
+            )
         }
     }
 }
