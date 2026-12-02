@@ -1,18 +1,42 @@
-name: Compilar y Publicar APK (Academia RAG)
+name: Build, Validación y Release Versionado (Academia RAG)
 
 on:
   push:
     branches:
       - main
       - master
+  pull_request:
+    branches:
+      - main
+      - master
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Versión semántica opcional (ej. 2.1.0). Si se deja vacío usa 2.0.<run_number>"
+        required: false
+        default: ""
+      create_release:
+        description: "Crear tag y publicar GitHub Release tras validar el build"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
 
 jobs:
-  build-apk:
+  # =========================================================================
+  # JOB 1: BUILD + VALIDACIÓN (Se ejecuta en push, PRs y ejecuciones manuales)
+  # =========================================================================
+  build:
+    name: Compilar y Validar APK
     runs-on: ubuntu-latest
+    outputs:
+      pkg_name: ${{ steps.validate_apk.outputs.pkg_name }}
+      ver_code: ${{ steps.validate_apk.outputs.ver_code }}
+      ver_name: ${{ steps.validate_apk.outputs.ver_name }}
+      apk_sha256: ${{ steps.validate_apk.outputs.apk_sha256 }}
+      release_tag: ${{ steps.validate_apk.outputs.release_tag }}
+      artifact_name: ${{ steps.validate_apk.outputs.artifact_name }}
 
     steps:
       - name: Checkout del repositorio
@@ -36,44 +60,178 @@ jobs:
             yes | "$SDKMANAGER" --licenses > /dev/null || true
           fi
 
-      - name: Preparar debug.keystore
+      - name: Preparar y validar keystore determinista
+        id: keystore
         run: |
-          if [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
-          else
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          set -euo pipefail
+          if [ ! -f debug.keystore.base64 ]; then
+            echo "::error::Falta debug.keystore.base64 en el repositorio. Sin clave fija se producen conflictos de paquete al actualizar."
+            exit 1
           fi
+          tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
+          KEY_SHA256=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey \
+            | grep -m1 "SHA256:" | awk '{print $2}')
+          if [ -z "$KEY_SHA256" ]; then
+            echo "::error::No se pudo validar el alias androiddebugkey dentro de debug.keystore."
+            exit 1
+          fi
+          echo "sha256=$KEY_SHA256" >> "$GITHUB_OUTPUT"
+          echo "Keystore validado. SHA-256: $KEY_SHA256"
 
       - name: Compilar APK de Academia RAG
+        env:
+          RELEASE_VERSION_NAME: ${{ github.event.inputs.release_version || '' }}
         run: gradle :app:assembleDebug --no-daemon
 
-      - name: Preparar archivo AcademiaRAG.apk
-        run: cp app/build/outputs/apk/debug/app-debug.apk AcademiaRAG.apk
+      - name: Validar manifiesto, alineación y firma del APK
+        id: validate_apk
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/debug/app-debug.apk AcademiaRAG.apk
+          BUILD_TOOLS=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -n 1)
 
-      - name: Subir APK como Artifact
+          BADGING=$("$BUILD_TOOLS/aapt2" dump badging AcademiaRAG.apk)
+          PKG_NAME=$(echo "$BADGING" | grep -m1 "^package:" | sed -n "s/.*name='\([^']*\)'.*/\1/p")
+          VER_CODE=$(echo "$BADGING" | grep -m1 "^package:" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
+          VER_NAME=$(echo "$BADGING" | grep -m1 "^package:" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          LAUNCH_ACT=$(echo "$BADGING" | grep -m1 "^launchable-activity:" | sed -n "s/.*name='\([^']*\)'.*/\1/p")
+
+          if [ -z "$PKG_NAME" ] || [ "$PKG_NAME" = "com.example" ]; then
+            echo "::error::applicationId inválido ('$PKG_NAME')."
+            exit 1
+          fi
+          if [ -z "$VER_CODE" ] || [ -z "$VER_NAME" ] || [ -z "$LAUNCH_ACT" ]; then
+            echo "::error::Faltan metadatos válidos en el manifiesto del APK."
+            exit 1
+          fi
+
+          SIGN_OUT=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs AcademiaRAG.apk)
+          APK_SHA256=$(echo "$SIGN_OUT" | grep -m1 "Signer #1 certificate SHA-256 digest:" | awk '{print toupper($NF)}')
+          EXPECTED_SHA256=$(echo "${{ steps.keystore.outputs.sha256 }}" | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          if [ "$APK_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::Conflicto de firma: APK=$APK_SHA256 vs Keystore=$EXPECTED_SHA256."
+            exit 1
+          fi
+
+          "$BUILD_TOOLS/zipalign" -c 4 AcademiaRAG.apk
+
+          RELEASE_TAG="v${VER_NAME}"
+          ARTIFACT_NAME="AcademiaRAG-${RELEASE_TAG}"
+          cp AcademiaRAG.apk "AcademiaRAG-${RELEASE_TAG}.apk"
+
+          echo "pkg_name=$PKG_NAME" >> "$GITHUB_OUTPUT"
+          echo "ver_code=$VER_CODE" >> "$GITHUB_OUTPUT"
+          echo "ver_name=$VER_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Build y Validación de APK superados"
+            echo "- **Tag objetivo:** \`$RELEASE_TAG\`"
+            echo "- **Paquete:** \`$PKG_NAME\`"
+            echo "- **Versión:** \`$VER_NAME\` (versionCode \`$VER_CODE\`)"
+            echo "- **Firma SHA-256 verificada:** \`$APK_SHA256\`"
+            echo "- **Alineación zipalign (4 bytes):** OK"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir APK validado como Artifact del Build
         uses: actions/upload-artifact@v4
         with:
-          name: AcademiaRAG-APK
-          path: AcademiaRAG.apk
+          name: ${{ steps.validate_apk.outputs.artifact_name }}
+          path: |
+            AcademiaRAG.apk
+            AcademiaRAG-${{ steps.validate_apk.outputs.release_tag }}.apk
           retention-days: 30
 
-      - name: Publicar APK en GitHub Releases
+  # =========================================================================
+  # JOB 2: RELEASE VERSIONADO (Crea Tag Git + GitHub Release con version.json)
+  # =========================================================================
+  release:
+    name: Crear Tag y Publicar Release
+    needs: build
+    if: >
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.create_release != 'false')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Descargar APK validado desde el job Build
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: dist
+
+      - name: Crear Tag de versión y publicar GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="latest"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" AcademiaRAG.apk --clobber
-          else
-            gh release create "$TAG" AcademiaRAG.apk \
-              --title "Academia RAG — APK Android" \
-              --notes "Última versión compilada automáticamente desde GitHub Actions. Descarga **AcademiaRAG.apk** en tu móvil Android para instalarla."
+          set -euo pipefail
+          REPO="${{ github.repository }}"
+          TAG="${{ needs.build.outputs.release_tag }}"
+          VER_NAME="${{ needs.build.outputs.ver_name }}"
+          VER_CODE="${{ needs.build.outputs.ver_code }}"
+          PKG_NAME="${{ needs.build.outputs.pkg_name }}"
+          APK_SHA256="${{ needs.build.outputs.apk_sha256 }}"
+          VERSIONED_APK="dist/AcademiaRAG-${TAG}.apk"
+          STABLE_APK="dist/AcademiaRAG.apk"
+
+          # Evita colisión si el mismo tag ya existía en una ejecución manual repetida
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            TAG="${TAG}-b${{ github.run_number }}"
+            cp "$STABLE_APK" "dist/AcademiaRAG-${TAG}.apk"
+            VERSIONED_APK="dist/AcademiaRAG-${TAG}.apk"
           fi
+
+          RELEASE_URL="https://github.com/${REPO}/releases/tag/${TAG}"
+          DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${TAG}/AcademiaRAG-${TAG}.apk"
+
+          cat > dist/version.json <<EOF
+          {
+            "tag": "${TAG}",
+            "versionCode": ${VER_CODE},
+            "versionName": "${VER_NAME}",
+            "packageName": "${PKG_NAME}",
+            "sha256": "${APK_SHA256}",
+            "releaseUrl": "${RELEASE_URL}",
+            "downloadUrl": "${DOWNLOAD_URL}",
+            "notes": "Nueva versión ${TAG} (build ${VER_CODE}) validada y publicada automáticamente."
+          }
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release Academia RAG ${TAG} (versionCode ${VER_CODE})"
+          git push origin "$TAG"
+
+          NOTES=$(printf '%s\n' \
+            "## Academia RAG ${TAG}" \
+            "" \
+            "Compilación verificada automáticamente con \`aapt2\`, \`apksigner\` y \`zipalign\`." \
+            "" \
+            "- **Tag:** \`${TAG}\`" \
+            "- **Versión:** \`${VER_NAME}\` (versionCode \`${VER_CODE}\`)" \
+            "- **Paquete:** \`${PKG_NAME}\`" \
+            "- **Firma SHA-256:** \`${APK_SHA256}\`" \
+            "" \
+            "### Archivos incluidos" \
+            "- \`AcademiaRAG-${TAG}.apk\` (archivo versionado)" \
+            "- \`AcademiaRAG.apk\` (enlace estable)" \
+            "- \`version.json\` (metadatos para el comprobador automático de actualizaciones)")
+
+          gh release create "$TAG" "$VERSIONED_APK" "$STABLE_APK" dist/version.json \
+            --title "Academia RAG ${TAG} — APK Android" \
+            --notes "$NOTES" \
+            --latest
+
+          {
+            echo "### Release ${TAG} publicada"
+            echo "- **URL:** $RELEASE_URL"
+            echo "- **APK versionado:** \`AcademiaRAG-${TAG}.apk\`"
+            echo "- **Manifiesto de actualización:** \`version.json\`"
+          } >> "$GITHUB_STEP_SUMMARY"

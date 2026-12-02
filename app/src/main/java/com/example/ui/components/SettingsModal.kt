@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,18 +34,21 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,7 +69,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
+import com.example.data.UpdateCheckState
 import com.example.model.AnimationSpeed
 import com.example.model.AppThemeMode
 import com.example.model.DepthLevel
@@ -83,6 +89,9 @@ fun AdvancedSettingsSheet(
     onSelectSpeed: (AnimationSpeed) -> Unit,
     onToggleSound: (Boolean) -> Unit,
     onToggleExamTimer: (Boolean) -> Unit,
+    onToggleAutoCheckUpdates: (Boolean) -> Unit,
+    onUpdateGithubRepo: (String) -> Unit,
+    onCheckUpdatesNow: () -> Unit,
     onExportJson: () -> String,
     onResetAllProgress: () -> Unit,
 ) {
@@ -243,6 +252,136 @@ fun AdvancedSettingsSheet(
                 onCheckedChange = onToggleExamTimer,
                 testTag = "setting_timer_switch",
             )
+
+            HorizontalDivider(color = ext.cardBorder)
+
+            // 4b. Automatic Updates via GitHub Releases
+            SettingsSectionHeader(
+                icon = Icons.Rounded.SystemUpdate,
+                title = "Actualizaciones automáticas (v${BuildConfig.VERSION_NAME})",
+            )
+
+            SettingsToggleRow(
+                icon = Icons.Rounded.SystemUpdate,
+                title = "Comprobar al abrir la app",
+                subtitle = "Avisa automáticamente cuando haya un nuevo APK en GitHub Releases",
+                checked = uiState.autoCheckUpdates,
+                onCheckedChange = onToggleAutoCheckUpdates,
+                testTag = "setting_auto_update_switch",
+            )
+
+            OutlinedTextField(
+                value = uiState.githubRepo,
+                onValueChange = onUpdateGithubRepo,
+                singleLine = true,
+                label = { Text("Repositorio GitHub (usuario/repo)") },
+                placeholder = { Text("ej. tuusuario/academia-rag") },
+                supportingText = {
+                    Text(
+                        text = if (BuildConfig.GITHUB_REPO.isNotBlank()) {
+                            "Detectado automáticamente al compilar en GitHub Actions."
+                        } else {
+                            "Al compilar desde GitHub Actions se rellena automáticamente."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("github_repo_input"),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(
+                    onClick = onCheckUpdatesNow,
+                    enabled = uiState.updateState !is UpdateCheckState.Checking,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, ext.cyanAccent),
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .testTag("check_updates_now_button"),
+                ) {
+                    if (uiState.updateState is UpdateCheckState.Checking) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = ext.cyanAccent,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Comprobando...")
+                    } else {
+                        Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Buscar actualización", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+
+            when (val uState = uiState.updateState) {
+                is UpdateCheckState.UpToDate -> {
+                    Text(
+                        text = "Estás al día (v${uState.currentVersion} • build ${BuildConfig.VERSION_CODE}).",
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                        color = ext.emeraldAccent,
+                    )
+                }
+                is UpdateCheckState.NoRepoConfigured -> {
+                    Text(
+                        text = "Introduce tu usuario/repositorio arriba (o compila en GitHub Actions para detectarlo automáticamente).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ext.amberText,
+                    )
+                }
+                is UpdateCheckState.Error -> {
+                    Text(
+                        text = uState.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ext.roseText,
+                    )
+                }
+                is UpdateCheckState.UpdateAvailable -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(ext.emeraldSoftBg)
+                            .border(1.dp, ext.emeraldAccent, RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "Nueva versión v${uState.info.versionName} disponible",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = ext.emeraldText,
+                        )
+                        Text(
+                            text = uState.info.notes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ext.emeraldText,
+                        )
+                        Button(
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uState.info.releaseUrl))
+                                context.startActivity(intent)
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = ext.emeraldAccent),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("open_release_update_button"),
+                        ) {
+                            Text("Abrir Release y descargar APK")
+                        }
+                    }
+                }
+                else -> Unit
+            }
 
             HorizontalDivider(color = ext.cardBorder)
 

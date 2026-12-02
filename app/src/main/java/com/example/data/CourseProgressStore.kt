@@ -30,6 +30,8 @@ data class PersistedCourseProgress(
     val animationSpeed: AnimationSpeed = AnimationSpeed.X1_0,
     val soundEffectsEnabled: Boolean = true,
     val examTimerEnabled: Boolean = false,
+    val githubRepo: String = "",
+    val autoCheckUpdates: Boolean = true,
 )
 
 class CourseProgressStore(private val context: Context) {
@@ -46,6 +48,8 @@ class CourseProgressStore(private val context: Context) {
         val ANIM_SPEED = stringPreferencesKey("anim_speed")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val EXAM_TIMER_ENABLED = booleanPreferencesKey("exam_timer_enabled")
+        val GITHUB_REPO = stringPreferencesKey("github_repo")
+        val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
     }
 
     val progressFlow: Flow<PersistedCourseProgress> = context.courseDataStore.data.map { prefs ->
@@ -104,6 +108,8 @@ class CourseProgressStore(private val context: Context) {
             animationSpeed = speed,
             soundEffectsEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
             examTimerEnabled = prefs[Keys.EXAM_TIMER_ENABLED] ?: false,
+            githubRepo = prefs[Keys.GITHUB_REPO] ?: "",
+            autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
         )
     }
 
@@ -153,6 +159,14 @@ class CourseProgressStore(private val context: Context) {
 
     suspend fun saveExamTimerEnabled(enabled: Boolean) {
         context.courseDataStore.edit { it[Keys.EXAM_TIMER_ENABLED] = enabled }
+    }
+
+    suspend fun saveGithubRepo(repo: String) {
+        context.courseDataStore.edit { it[Keys.GITHUB_REPO] = repo.trim() }
+    }
+
+    suspend fun saveAutoCheckUpdates(enabled: Boolean) {
+        context.courseDataStore.edit { it[Keys.AUTO_CHECK_UPDATES] = enabled }
     }
 
     suspend fun resetAllProgress() {

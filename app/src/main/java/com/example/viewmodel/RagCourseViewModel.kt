@@ -3,8 +3,11 @@ package com.example.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.data.CourseProgressStore
 import com.example.data.RagCourseRepository
+import com.example.data.UpdateCheckState
+import com.example.data.UpdateChecker
 import com.example.model.AnimationSpeed
 import com.example.model.AppThemeMode
 import com.example.model.ChunkStrategyMode
@@ -37,6 +40,7 @@ class RagCourseViewModel(
     init {
         viewModelScope.launch {
             val saved = progressStore.progressFlow.first()
+            val effectiveRepo = saved.githubRepo.ifBlank { BuildConfig.GITHUB_REPO }
             _uiState.update { state ->
                 state.copy(
                     currentStep = saved.currentStep,
@@ -50,9 +54,14 @@ class RagCourseViewModel(
                     animationSpeed = saved.animationSpeed,
                     soundEffectsEnabled = saved.soundEffectsEnabled,
                     examTimerEnabled = saved.examTimerEnabled,
+                    githubRepo = effectiveRepo,
+                    autoCheckUpdates = saved.autoCheckUpdates,
                 )
             }
             syncExamTimerIfNeeded()
+            if (saved.autoCheckUpdates && effectiveRepo.isNotBlank()) {
+                checkForUpdates(silent = true)
+            }
         }
     }
 
@@ -326,6 +335,38 @@ class RagCourseViewModel(
         }
         viewModelScope.launch { progressStore.saveExamTimerEnabled(enabled) }
         syncExamTimerIfNeeded()
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        playSound(UiSoundType.TOGGLE)
+        _uiState.update { it.copy(autoCheckUpdates = enabled) }
+        viewModelScope.launch { progressStore.saveAutoCheckUpdates(enabled) }
+        if (enabled && _uiState.value.githubRepo.isNotBlank()) {
+            checkForUpdates(silent = true)
+        }
+    }
+
+    fun updateGithubRepo(repo: String) {
+        val cleaned = repo.trim()
+        _uiState.update { it.copy(githubRepo = cleaned, updateBannerDismissed = false) }
+        viewModelScope.launch { progressStore.saveGithubRepo(cleaned) }
+    }
+
+    fun checkForUpdates(silent: Boolean = false) {
+        val repo = _uiState.value.githubRepo.trim()
+        if (!silent) playSound(UiSoundType.CLICK)
+        _uiState.update { it.copy(updateState = UpdateCheckState.Checking, updateBannerDismissed = false) }
+        viewModelScope.launch {
+            val result = UpdateChecker.checkLatestRelease(repo)
+            if (!silent && result is UpdateCheckState.UpdateAvailable) {
+                playSound(UiSoundType.SUCCESS)
+            }
+            _uiState.update { it.copy(updateState = result) }
+        }
+    }
+
+    fun dismissUpdateBanner() {
+        _uiState.update { it.copy(updateBannerDismissed = true) }
     }
 
     fun resetAllProgress() {

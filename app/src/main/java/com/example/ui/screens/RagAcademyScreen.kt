@@ -1,8 +1,12 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -22,14 +26,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,8 +54,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.RagCourseRepository
+import com.example.data.UpdateCheckState
 import com.example.model.RagCourseUiState
 import com.example.ui.components.AdvancedSettingsSheet
 import com.example.ui.components.CompactStepStrip
@@ -59,6 +78,7 @@ fun RagAcademyScreen(
     modifier: Modifier = Modifier,
 ) {
     val ext = RagAcademyTheme.colors
+    val context = LocalContext.current
     val modules = RagCourseRepository.modules
     var showRouteSheet by rememberSaveable { mutableStateOf(false) }
     var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
@@ -94,6 +114,71 @@ fun RagAcademyScreen(
                 onOpenRoute = { showRouteSheet = true },
                 onOpenSettings = { showSettingsSheet = true },
             )
+
+            // Non-intrusive automatic update banner (opens verified GitHub Release via ACTION_VIEW)
+            val availableUpdate = (uiState.updateState as? UpdateCheckState.UpdateAvailable)?.info
+            AnimatedVisibility(
+                visible = availableUpdate != null && !uiState.updateBannerDismissed,
+                enter = fadeIn() + expandVertically(),
+            ) {
+                if (availableUpdate != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(ext.emeraldSoftBg)
+                            .border(1.dp, ext.emeraldAccent.copy(alpha = 0.5f))
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .testTag("update_available_banner"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = ext.emeraldAccent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Nueva versión v${availableUpdate.versionName} disponible",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = ext.emeraldText,
+                            )
+                            Text(
+                                text = "Toca Actualizar para abrir el último APK en GitHub Releases.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ext.emeraldText,
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(availableUpdate.releaseUrl))
+                                context.startActivity(intent)
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ext.emeraldAccent,
+                                contentColor = if (ext.isHighContrast) Color.Black else Color.White,
+                            ),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("banner_update_button"),
+                        ) {
+                            Text("Actualizar", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                        }
+                        IconButton(
+                            onClick = viewModel::dismissUpdateBanner,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Cerrar aviso",
+                                tint = ext.emeraldText,
+                            )
+                        }
+                    }
+                }
+            }
 
             if (!isExpanded) {
                 CompactStepStrip(
@@ -291,6 +376,9 @@ fun RagAcademyScreen(
                 onSelectSpeed = viewModel::setAnimationSpeed,
                 onToggleSound = viewModel::setSoundEffectsEnabled,
                 onToggleExamTimer = viewModel::setExamTimerEnabled,
+                onToggleAutoCheckUpdates = viewModel::setAutoCheckUpdates,
+                onUpdateGithubRepo = viewModel::updateGithubRepo,
+                onCheckUpdatesNow = { viewModel.checkForUpdates(silent = false) },
                 onExportJson = viewModel::exportProgressJson,
                 onResetAllProgress = viewModel::resetAllProgress,
             )

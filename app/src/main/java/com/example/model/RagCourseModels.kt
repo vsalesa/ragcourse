@@ -173,4 +173,9 @@ data class RagCourseUiState(
     val examSecondsLeft: Int = 180,
     val examTimerRunning: Boolean = false,
     val examTimeExpired: Boolean = false,
+    // Auto-updates via GitHub Releases
+    val githubRepo: String = "",
+    val autoCheckUpdates: Boolean = true,
+    val updateState: com.example.data.UpdateCheckState = com.example.data.UpdateCheckState.Idle,
+    val updateBannerDismissed: Boolean = false,
 )

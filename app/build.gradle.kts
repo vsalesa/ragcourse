@@ -16,8 +16,17 @@ android {
     applicationId = "com.aistudio.academiarag.qvxkmp"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "2.0"
+    val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+    val customVersionName = System.getenv("RELEASE_VERSION_NAME")?.trim()?.removePrefix("v").orEmpty()
+    versionCode = if (ciRunNumber != null) 2 + ciRunNumber else 2
+    versionName = when {
+      customVersionName.isNotEmpty() -> customVersionName
+      ciRunNumber != null -> "2.0.$ciRunNumber"
+      else -> "2.0"
+    }
+
+    val githubRepo = (System.getenv("GITHUB_REPOSITORY") ?: "").replace("\"", "")
+    buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
