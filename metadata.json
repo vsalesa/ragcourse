@@ -1,0 +1,6 @@
+{
+  "name": "Academia RAG",
+  "description": "Curso interactivo paso a paso de RAG y optimización con simuladores en vivo y reto práctico final.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
