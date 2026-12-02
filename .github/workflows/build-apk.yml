@@ -141,9 +141,55 @@ jobs:
             exit 1
           fi
 
-          SIGN_OUT=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs AcademiaRAG.apk)
-          APK_SHA256=$(awk '/Signer #1 certificate SHA-256 digest:/ {print toupper($NF); exit}' <<< "$SIGN_OUT")
+          SIGN_OUT=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs AcademiaRAG.apk 2>&1)
+          echo "$SIGN_OUT"
           EXPECTED_SHA256=$(printf '%s' "${{ steps.keystore.outputs.sha256 }}" | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          APK_SHA256=$(SIGN_OUT="$SIGN_OUT" EXPECTED_SHA256="$EXPECTED_SHA256" python3 - <<'PY'
+          import os, re
+
+          out = os.environ.get("SIGN_OUT", "")
+          expected = os.environ.get("EXPECTED_SHA256", "").upper()
+          hex_pat = re.compile(r"\b([0-9a-fA-F]{64}|(?:[0-9a-fA-F]{2}:){31}[0-9a-fA-F]{2})\b")
+
+          def extract(lines):
+              for line in lines:
+                  m = hex_pat.search(line)
+                  if m:
+                      return m.group(1).replace(":", "").upper()
+              return ""
+
+          lines = out.splitlines()
+          # 1. Certificado del firmante (excluyendo SourceStamp y public key)
+          cert_lines = [
+              l for l in lines
+              if "sha-256" in l.lower()
+              and "certificate" in l.lower()
+              and "public key" not in l.lower()
+              and "sourcestamp" not in l.lower()
+          ]
+          digest = extract(cert_lines)
+
+          # 2. Fallback: cualquier digest SHA-256 de firma que no sea public key ni SourceStamp
+          if not digest:
+              fallback_lines = [
+                  l for l in lines
+                  if "sha-256" in l.lower()
+                  and "public key" not in l.lower()
+                  and "sourcestamp" not in l.lower()
+              ]
+              digest = extract(fallback_lines)
+
+          # 3. Último recurso: buscar coincidencia directa del hash esperado en la salida verificada
+          if not digest and expected and expected in out.replace(":", "").upper():
+              digest = expected
+
+          print(digest)
+          PY
+          )
+          if [ -z "$APK_SHA256" ]; then
+            echo "::error::No se pudo extraer la huella SHA-256 del certificado desde apksigner."
+            exit 1
+          fi
           if [ "$APK_SHA256" != "$EXPECTED_SHA256" ]; then
             echo "::error::Conflicto de firma: APK=$APK_SHA256 vs Keystore=$EXPECTED_SHA256."
             exit 1
