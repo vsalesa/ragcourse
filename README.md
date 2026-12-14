@@ -1,17 +1,19 @@
-![Academia RAG](ragcourse-heading.png)
+![RAG Academy](ragcourse-heading-en.png)
 
-# Academia RAG
+[![Latest release](https://img.shields.io/github/v/release/vsalesa/ragcourse)](https://github.com/vsalesa/ragcourse/releases/latest)
 
-Curso interactivo paso a paso de **RAG** (retrieval-augmented generation) y optimización, con simuladores en vivo y un reto práctico final.
+# RAG Academy
 
-## Qué incluye
+Step-by-step interactive course on **RAG** (retrieval-augmented generation) and optimisation, with live simulators and a final hands-on challenge.
 
-- Lecciones paso a paso sobre RAG y optimización.
-- Simuladores en vivo para experimentar con cada concepto.
-- Reto práctico final para aplicar lo aprendido.
-- Capacidad de IA con Gemini en servidor (ver `metadata.json` y `.env.example`).
+## What's inside
 
-## Estructura
+- Step-by-step lessons on RAG and optimisation.
+- Live simulators to experiment with each concept.
+- Final hands-on challenge to apply what you have learned.
+- Server-side AI capability with Gemini (see `metadata.json` and `.env.example`).
 
-- `app/` — aplicación Android (Kotlin, Gradle).
-- `public/` — recursos públicos de la academia.
+## Structure
+
+- `app/` — Android app (Kotlin, Gradle).
+- `public/` — public resources for the academy.
