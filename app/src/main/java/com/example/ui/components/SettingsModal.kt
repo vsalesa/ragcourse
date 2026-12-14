@@ -497,7 +497,7 @@ fun AdvancedSettingsSheet(
                         onClick = {
                             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "application/json"
-                                putExtra(Intent.EXTRA_SUBJECT, "Progreso Academia RAG 2.0 Pro")
+                                putExtra(Intent.EXTRA_SUBJECT, "Progreso RAG Academy 2.0 Pro")
                                 putExtra(Intent.EXTRA_TEXT, jsonPayload)
                             }
                             context.startActivity(Intent.createChooser(sendIntent, "Compartir progreso JSON"))
