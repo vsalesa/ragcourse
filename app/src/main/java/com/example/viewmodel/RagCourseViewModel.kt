@@ -400,7 +400,7 @@ class RagCourseViewModel(
             .joinToString(", ") { "\"q${it.key + 1}\": ${it.value}" }
         return """
 {
-  "app": "Academia RAG 2.0 Pro",
+  "app": "RAG Academy 2.0 Pro",
   "moduloActual": ${s.currentStep + 1},
   "modulosVisitados": [$visitedArr],
   "puntosXP": ${s.xpPoints},
